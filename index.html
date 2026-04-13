@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>English Tenses Rearrange Quiz</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f5f7fb;
+      color: #1f2937;
+    }
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    .card {
+      background: white;
+      border-radius: 18px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    h1, h2, h3 { margin-top: 0; }
+    .muted { color: #6b7280; }
+    .topbar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .stat {
+      background: #eef2ff;
+      border-radius: 14px;
+      padding: 14px;
+      text-align: center;
+    }
+    .stat strong {
+      display: block;
+      font-size: 1.3rem;
+      margin-top: 4px;
+    }
+    .question-box {
+      margin-top: 12px;
+    }
+    .tag {
+      display: inline-block;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: #dbeafe;
+      color: #1d4ed8;
+      font-size: 0.9rem;
+      margin-bottom: 10px;
+    }
+    .bank, .answer {
+      min-height: 72px;
+      border: 2px dashed #cbd5e1;
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      background: #fafafa;
+    }
+    .word {
+      background: #111827;
+      color: white;
+      border: none;
+      border-radius: 999px;
+      padding: 10px 14px;
+      cursor: pointer;
+      font-size: 0.98rem;
+    }
+    .word:hover { opacity: 0.9; }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 16px;
+      cursor: pointer;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+    .primary { background: #2563eb; color: white; }
+    .secondary { background: #e5e7eb; color: #111827; }
+    .success { background: #16a34a; color: white; }
+    .danger { background: #dc2626; color: white; }
+    .warning { background: #f59e0b; color: white; }
+    .feedback {
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 12px;
+      line-height: 1.6;
+    }
+    .ok { background: #dcfce7; color: #166534; }
+    .bad { background: #fee2e2; color: #991b1b; }
+    .hidden { display: none; }
+    .history-item {
+      padding: 10px 12px;
+      background: #f8fafc;
+      border-radius: 12px;
+      margin-bottom: 10px;
+      border: 1px solid #e5e7eb;
+    }
+    .final-score {
+      font-size: 2rem;
+      font-weight: 800;
+      color: #1d4ed8;
+    }
+    .small { font-size: 0.9rem; }
+    .footer-note {
+      color: #6b7280;
+      text-align: center;
+      margin-top: 18px;
+      font-size: 0.95rem;
+    }
+    @media (max-width: 640px) {
+      .word { font-size: 0.9rem; padding: 9px 12px; }
+      button { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>English Tenses Rearrange Quiz</h1>
+      <p class="muted">100 câu sắp xếp câu về 4 thì: Hiện tại đơn, Hiện tại hoàn thành, Quá khứ đơn, Quá khứ tiếp diễn.</p>
+      <div class="topbar">
+        <div class="stat">Câu hiện tại<strong id="currentQuestion">1 / 100</strong></div>
+        <div class="stat">Điểm<strong id="score">0</strong></div>
+        <div class="stat">Đúng<strong id="correctCount">0</strong></div>
+        <div class="stat">Sai<strong id="wrongCount">0</strong></div>
+      </div>
+      <div class="actions">
+        <button class="secondary" id="shuffleAllBtn">Xáo trộn lại đề</button>
+        <button class="warning" id="resetProgressBtn">Làm lại từ đầu</button>
+        <button class="success" id="exportBtn">Xuất kết quả JSON</button>
+      </div>
+    </div>
+
+    <div class="card" id="quizCard">
+      <div class="question-box">
+        <div class="tag" id="tenseTag"></div>
+        <h2 id="prompt"></h2>
+        <p class="muted">Bấm vào từ ở khung trên để đưa xuống câu trả lời. Bấm lại từ ở dưới để trả về.</p>
+
+        <h3>Từ cho sẵn</h3>
+        <div class="bank" id="wordBank"></div>
+
+        <h3>Câu của bạn</h3>
+        <div class="answer" id="answerArea"></div>
+
+        <div class="actions">
+          <button class="primary" id="checkBtn">Kiểm tra</button>
+          <button class="secondary" id="clearBtn">Xóa đáp án</button>
+          <button class="secondary" id="skipBtn">Bỏ qua</button>
+          <button class="success hidden" id="nextBtn">Câu tiếp theo</button>
+        </div>
+
+        <div id="feedback" class="feedback hidden"></div>
+      </div>
+    </div>
+
+    <div class="card hidden" id="resultCard">
+      <h2>Hoàn thành bài luyện</h2>
+      <p class="final-score" id="finalScore"></p>
+      <p id="summaryText"></p>
+      <div class="actions">
+        <button class="primary" id="restartBtn">Làm lại bộ đề</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Lịch sử làm bài</h2>
+      <div id="historyList"></div>
+    </div>
+
+    <p class="footer-note">Dữ liệu được lưu ngay trên trình duyệt bằng localStorage nên khi tắt web vẫn còn lịch sử.</p>
+  </div>
+
+  <script>
+    const rawQuestions = [
+      // Present Simple 1-25
+      { tense: 'Hiện tại đơn', words: ['I', 'study', 'English', 'every', 'day'], answer: 'I study English every day.' },
+      { tense: 'Hiện tại đơn', words: ['She', 'goes', 'to', 'school', 'by', 'bus'], answer: 'She goes to school by bus.' },
+      { tense: 'Hiện tại đơn', words: ['They', 'play', 'football', 'after', 'class'], answer: 'They play football after class.' },
+      { tense: 'Hiện tại đơn', words: ['He', 'drinks', 'coffee', 'every', 'morning'], answer: 'He drinks coffee every morning.' },
+      { tense: 'Hiện tại đơn', words: ['We', 'live', 'in', 'a', 'small', 'house'], answer: 'We live in a small house.' },
+      { tense: 'Hiện tại đơn', words: ['My', 'mother', 'cooks', 'dinner', 'every', 'evening'], answer: 'My mother cooks dinner every evening.' },
+      { tense: 'Hiện tại đơn', words: ['The', 'shop', 'opens', 'at', 'eight', 'o’clock'], answer: 'The shop opens at eight o’clock.' },
+      { tense: 'Hiện tại đơn', words: ['I', 'usually', 'do', 'my', 'homework', 'at', 'night'], answer: 'I usually do my homework at night.' },
+      { tense: 'Hiện tại đơn', words: ['He', 'likes', 'reading', 'books', 'in', 'the', 'library'], answer: 'He likes reading books in the library.' },
+      { tense: 'Hiện tại đơn', words: ['My', 'friends', 'watch', 'movies', 'on', 'weekends'], answer: 'My friends watch movies on weekends.' },
+      { tense: 'Hiện tại đơn', words: ['She', 'works', 'in', 'an', 'office'], answer: 'She works in an office.' },
+      { tense: 'Hiện tại đơn', words: ['The', 'teacher', 'explains', 'the', 'lesson', 'clearly'], answer: 'The teacher explains the lesson clearly.' },
+      { tense: 'Hiện tại đơn', words: ['I', 'eat', 'breakfast', 'at', 'six', 'thirty'], answer: 'I eat breakfast at six thirty.' },
+      { tense: 'Hiện tại đơn', words: ['He', 'studies', 'computer', 'science', 'at', 'university'], answer: 'He studies computer science at university.' },
+      { tense: 'Hiện tại đơn', words: ['We', 'clean', 'the', 'room', 'every', 'Saturday'], answer: 'We clean the room every Saturday.' },
+      { tense: 'Hiện tại đơn', words: ['My', 'brother', 'plays', 'the', 'guitar', 'very', 'well'], answer: 'My brother plays the guitar very well.' },
+      { tense: 'Hiện tại đơn', words: ['The', 'bus', 'arrives', 'on', 'time', 'every', 'day'], answer: 'The bus arrives on time every day.' },
+      { tense: 'Hiện tại đơn', words: ['I', 'need', 'more', 'practice', 'in', 'English'], answer: 'I need more practice in English.' },
+      { tense: 'Hiện tại đơn', words: ['She', 'teaches', 'English', 'to', 'children'], answer: 'She teaches English to children.' },
+      { tense: 'Hiện tại đơn', words: ['They', 'visit', 'their', 'grandparents', 'every', 'month'], answer: 'They visit their grandparents every month.' },
+      { tense: 'Hiện tại đơn', words: ['The', 'sun', 'rises', 'in', 'the', 'east'], answer: 'The sun rises in the east.' },
+      { tense: 'Hiện tại đơn', words: ['My', 'father', 'drives', 'to', 'work', 'every', 'day'], answer: 'My father drives to work every day.' },
+      { tense: 'Hiện tại đơn', words: ['We', 'have', 'English', 'class', 'on', 'Monday'], answer: 'We have English class on Monday.' },
+      { tense: 'Hiện tại đơn', words: ['She', 'always', 'checks', 'her', 'email', 'in', 'the', 'morning'], answer: 'She always checks her email in the morning.' },
+      { tense: 'Hiện tại đơn', words: ['I', 'want', 'to', 'improve', 'my', 'speaking', 'skills'], answer: 'I want to improve my speaking skills.' },
+
+      // Present Perfect 26-50
+      { tense: 'Hiện tại hoàn thành', words: ['I', 'have', 'finished', 'my', 'homework'], answer: 'I have finished my homework.' },
+      { tense: 'Hiện tại hoàn thành', words: ['She', 'has', 'visited', 'Da', 'Nang'], answer: 'She has visited Da Nang.' },
+      { tense: 'Hiện tại hoàn thành', words: ['They', 'have', 'already', 'eaten', 'lunch'], answer: 'They have already eaten lunch.' },
+      { tense: 'Hiện tại hoàn thành', words: ['We', 'have', 'seen', 'that', 'movie', 'before'], answer: 'We have seen that movie before.' },
+      { tense: 'Hiện tại hoàn thành', words: ['He', 'has', 'just', 'called', 'me'], answer: 'He has just called me.' },
+      { tense: 'Hiện tại hoàn thành', words: ['I', 'have', 'never', 'been', 'to', 'Hanoi'], answer: 'I have never been to Hanoi.' },
+      { tense: 'Hiện tại hoàn thành', words: ['She', 'has', 'worked', 'here', 'for', 'two', 'years'], answer: 'She has worked here for two years.' },
+      { tense: 'Hiện tại hoàn thành', words: ['They', 'have', 'lived', 'in', 'this', 'city', 'since', '2020'], answer: 'They have lived in this city since 2020.' },
+      { tense: 'Hiện tại hoàn thành', words: ['My', 'teacher', 'has', 'given', 'us', 'many', 'exercises'], answer: 'My teacher has given us many exercises.' },
+      { tense: 'Hiện tại hoàn thành', words: ['We', 'have', 'not', 'finished', 'the', 'project', 'yet'], answer: 'We have not finished the project yet.' },
+      { tense: 'Hiện tại hoàn thành', words: ['He', 'has', 'lost', 'his', 'keys'], answer: 'He has lost his keys.' },
+      { tense: 'Hiện tại hoàn thành', words: ['I', 'have', 'learned', 'many', 'new', 'words', 'today'], answer: 'I have learned many new words today.' },
+      { tense: 'Hiện tại hoàn thành', words: ['She', 'has', 'written', 'three', 'emails', 'this', 'morning'], answer: 'She has written three emails this morning.' },
+      { tense: 'Hiện tại hoàn thành', words: ['They', 'have', 'cleaned', 'the', 'room'], answer: 'They have cleaned the room.' },
+      { tense: 'Hiện tại hoàn thành', words: ['We', 'have', 'just', 'started', 'the', 'lesson'], answer: 'We have just started the lesson.' },
+      { tense: 'Hiện tại hoàn thành', words: ['My', 'brother', 'has', 'bought', 'a', 'new', 'phone'], answer: 'My brother has bought a new phone.' },
+      { tense: 'Hiện tại hoàn thành', words: ['I', 'have', 'read', 'that', 'book', 'twice'], answer: 'I have read that book twice.' },
+      { tense: 'Hiện tại hoàn thành', words: ['She', 'has', 'not', 'replied', 'to', 'my', 'message'], answer: 'She has not replied to my message.' },
+      { tense: 'Hiện tại hoàn thành', words: ['They', 'have', 'traveled', 'to', 'many', 'countries'], answer: 'They have traveled to many countries.' },
+      { tense: 'Hiện tại hoàn thành', words: ['We', 'have', 'known', 'each', 'other', 'for', 'years'], answer: 'We have known each other for years.' },
+      { tense: 'Hiện tại hoàn thành', words: ['He', 'has', 'improved', 'his', 'English', 'a', 'lot'], answer: 'He has improved his English a lot.' },
+      { tense: 'Hiện tại hoàn thành', words: ['I', 'have', 'sent', 'the', 'file', 'already'], answer: 'I have sent the file already.' },
+      { tense: 'Hiện tại hoàn thành', words: ['She', 'has', 'forgotten', 'her', 'password'], answer: 'She has forgotten her password.' },
+      { tense: 'Hiện tại hoàn thành', words: ['They', 'have', 'not', 'arrived', 'yet'], answer: 'They have not arrived yet.' },
+      { tense: 'Hiện tại hoàn thành', words: ['We', 'have', 'completed', 'twenty', 'questions', 'so', 'far'], answer: 'We have completed twenty questions so far.' },
+
+      // Past Simple 51-75
+      { tense: 'Quá khứ đơn', words: ['I', 'went', 'to', 'school', 'yesterday'], answer: 'I went to school yesterday.' },
+      { tense: 'Quá khứ đơn', words: ['We', 'watched', 'a', 'movie', 'last', 'night'], answer: 'We watched a movie last night.' },
+      { tense: 'Quá khứ đơn', words: ['She', 'bought', 'a', 'book', 'yesterday'], answer: 'She bought a book yesterday.' },
+      { tense: 'Quá khứ đơn', words: ['He', 'called', 'me', 'two', 'hours', 'ago'], answer: 'He called me two hours ago.' },
+      { tense: 'Quá khứ đơn', words: ['They', 'played', 'badminton', 'after', 'school'], answer: 'They played badminton after school.' },
+      { tense: 'Quá khứ đơn', words: ['I', 'finished', 'my', 'report', 'last', 'week'], answer: 'I finished my report last week.' },
+      { tense: 'Quá khứ đơn', words: ['My', 'mother', 'made', 'a', 'cake', 'yesterday'], answer: 'My mother made a cake yesterday.' },
+      { tense: 'Quá khứ đơn', words: ['We', 'visited', 'our', 'teacher', 'last', 'month'], answer: 'We visited our teacher last month.' },
+      { tense: 'Quá khứ đơn', words: ['She', 'studied', 'English', 'for', 'three', 'hours', 'last', 'night'], answer: 'She studied English for three hours last night.' },
+      { tense: 'Quá khứ đơn', words: ['He', 'lost', 'his', 'wallet', 'on', 'the', 'bus'], answer: 'He lost his wallet on the bus.' },
+      { tense: 'Quá khứ đơn', words: ['They', 'cleaned', 'the', 'classroom', 'this', 'morning'], answer: 'They cleaned the classroom this morning.' },
+      { tense: 'Quá khứ đơn', words: ['I', 'met', 'my', 'friend', 'at', 'the', 'station'], answer: 'I met my friend at the station.' },
+      { tense: 'Quá khứ đơn', words: ['We', 'had', 'lunch', 'at', 'a', 'small', 'restaurant'], answer: 'We had lunch at a small restaurant.' },
+      { tense: 'Quá khứ đơn', words: ['She', 'wrote', 'an', 'email', 'to', 'her', 'boss'], answer: 'She wrote an email to her boss.' },
+      { tense: 'Quá khứ đơn', words: ['He', 'opened', 'the', 'door', 'slowly'], answer: 'He opened the door slowly.' },
+      { tense: 'Quá khứ đơn', words: ['My', 'parents', 'traveled', 'to', 'Hue', 'last', 'summer'], answer: 'My parents traveled to Hue last summer.' },
+      { tense: 'Quá khứ đơn', words: ['I', 'answered', 'all', 'the', 'questions', 'correctly'], answer: 'I answered all the questions correctly.' },
+      { tense: 'Quá khứ đơn', words: ['The', 'teacher', 'checked', 'our', 'homework', 'yesterday'], answer: 'The teacher checked our homework yesterday.' },
+      { tense: 'Quá khứ đơn', words: ['We', 'stayed', 'home', 'because', 'it', 'rained'], answer: 'We stayed home because it rained.' },
+      { tense: 'Quá khứ đơn', words: ['She', 'found', 'her', 'phone', 'under', 'the', 'bed'], answer: 'She found her phone under the bed.' },
+      { tense: 'Quá khứ đơn', words: ['He', 'joined', 'the', 'English', 'club', 'last', 'year'], answer: 'He joined the English club last year.' },
+      { tense: 'Quá khứ đơn', words: ['I', 'sent', 'the', 'message', 'last', 'night'], answer: 'I sent the message last night.' },
+      { tense: 'Quá khứ đơn', words: ['They', 'helped', 'me', 'with', 'my', 'assignment'], answer: 'They helped me with my assignment.' },
+      { tense: 'Quá khứ đơn', words: ['We', 'walked', 'to', 'the', 'market', 'yesterday'], answer: 'We walked to the market yesterday.' },
+      { tense: 'Quá khứ đơn', words: ['She', 'arrived', 'late', 'for', 'class'], answer: 'She arrived late for class.' },
+
+      // Past Continuous 76-100
+      { tense: 'Quá khứ tiếp diễn', words: ['I', 'was', 'watching', 'TV', 'last', 'night'], answer: 'I was watching TV last night.' },
+      { tense: 'Quá khứ tiếp diễn', words: ['They', 'were', 'playing', 'football', 'at', '5', 'p.m.'], answer: 'They were playing football at 5 p.m.' },
+      { tense: 'Quá khứ tiếp diễn', words: ['She', 'was', 'cooking', 'when', 'I', 'arrived'], answer: 'She was cooking when I arrived.' },
+      { tense: 'Quá khứ tiếp diễn', words: ['We', 'were', 'studying', 'at', 'the', 'library', 'all', 'afternoon'], answer: 'We were studying at the library all afternoon.' },
+      { tense: 'Quá khứ tiếp diễn', words: ['He', 'was', 'sleeping', 'when', 'the', 'phone', 'rang'], answer: 'He was sleeping when the phone rang.' },
+      { tense: 'Quá khứ tiếp diễn', words: ['I', 'was', 'doing', 'my', 'homework', 'at', '8', 'o’clock'], answer: 'I was doing my homework at 8 o’clock.' },
+      { tense: 'Quá khứ tiếp diễn', words: ['They', 'were', 'talking', 'while', 'the', 'teacher', 'was', 'writing'], answer: 'They were talking while the teacher was writing.' },
+      { tense: 'Quá khứ tiếp diễn', words: ['My', 'mother', 'was', 'washing', 'the', 'dishes', 'then'], answer: 'My mother was washing the dishes then.' },
+      { tense: 'Quá khứ tiếp diễn', words: ['We', 'were', 'waiting', 'for', 'the', 'bus', 'in', 'the', 'rain'], answer: 'We were waiting for the bus in the rain.' },
+      { tense: 'Quá khứ tiếp diễn', words: ['She', 'was', 'reading', 'a', 'book', 'at', 'that', 'time'], answer: 'She was reading a book at that time.' },
+      { tense: 'Quá khứ tiếp diễn', words: ['He', 'was', 'driving', 'home', 'when', 'it', 'started', 'to', 'rain'], answer: 'He was driving home when it started to rain.' },
+      { tense: 'Quá khứ tiếp diễn', words: ['The', 'children', 'were', 'laughing', 'very', 'loudly'], answer: 'The children were laughing very loudly.' },
+      { tense: 'Quá khứ tiếp diễn', words: ['I', 'was', 'learning', 'English', 'at', '9', 'last', 'night'], answer: 'I was learning English at 9 last night.' },
+      { tense: 'Quá khứ tiếp diễn', words: ['They', 'were', 'cleaning', 'the', 'room', 'when', 'I', 'came'], answer: 'They were cleaning the room when I came.' },
+      { tense: 'Quá khứ tiếp diễn', words: ['She', 'was', 'working', 'on', 'her', 'project', 'all', 'evening'], answer: 'She was working on her project all evening.' },
+      { tense: 'Quá khứ tiếp diễn', words: ['We', 'were', 'having', 'dinner', 'at', '7', 'p.m.'], answer: 'We were having dinner at 7 p.m.' },
+      { tense: 'Quá khứ tiếp diễn', words: ['He', 'was', 'listening', 'to', 'music', 'when', 'I', 'called'], answer: 'He was listening to music when I called.' },
+      { tense: 'Quá khứ tiếp diễn', words: ['I', 'was', 'walking', 'to', 'school', 'when', 'I', 'saw', 'her'], answer: 'I was walking to school when I saw her.' },
+      { tense: 'Quá khứ tiếp diễn', words: ['They', 'were', 'studying', 'for', 'the', 'exam', 'all', 'night'], answer: 'They were studying for the exam all night.' },
+      { tense: 'Quá khứ tiếp diễn', words: ['She', 'was', 'talking', 'to', 'her', 'friend', 'on', 'the', 'phone'], answer: 'She was talking to her friend on the phone.' },
+      { tense: 'Quá khứ tiếp diễn', words: ['We', 'were', 'taking', 'notes', 'during', 'the', 'lecture'], answer: 'We were taking notes during the lecture.' },
+      { tense: 'Quá khứ tiếp diễn', words: ['He', 'was', 'fixing', 'his', 'bike', 'in', 'the', 'yard'], answer: 'He was fixing his bike in the yard.' },
+      { tense: 'Quá khứ tiếp diễn', words: ['I', 'was', 'trying', 'to', 'open', 'the', 'door'], answer: 'I was trying to open the door.' },
+      { tense: 'Quá khứ tiếp diễn', words: ['They', 'were', 'watching', 'the', 'match', 'when', 'the', 'power', 'went', 'out'], answer: 'They were watching the match when the power went out.' },
+      { tense: 'Quá khứ tiếp diễn', words: ['She', 'was', 'writing', 'an', 'essay', 'at', 'midnight'], answer: 'She was writing an essay at midnight.' }
+    ];
+
+    const STORAGE_KEY = 'english_rearrange_quiz_v1';
+    const HISTORY_KEY = 'english_rearrange_quiz_history_v1';
+
+    let state = {
+      questions: [],
+      currentIndex: 0,
+      score: 0,
+      correct: 0,
+      wrong: 0,
+      answered: []
+    };
+
+    const els = {
+      currentQuestion: document.getElementById('currentQuestion'),
+      score: document.getElementById('score'),
+      correctCount: document.getElementById('correctCount'),
+      wrongCount: document.getElementById('wrongCount'),
+      tenseTag: document.getElementById('tenseTag'),
+      prompt: document.getElementById('prompt'),
+      wordBank: document.getElementById('wordBank'),
+      answerArea: document.getElementById('answerArea'),
+      feedback: document.getElementById('feedback'),
+      nextBtn: document.getElementById('nextBtn'),
+      quizCard: document.getElementById('quizCard'),
+      resultCard: document.getElementById('resultCard'),
+      finalScore: document.getElementById('finalScore'),
+      summaryText: document.getElementById('summaryText'),
+      historyList: document.getElementById('historyList')
+    };
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function createToken(text) {
+      const btn = document.createElement('button');
+      btn.className = 'word';
+      btn.textContent = text;
+      return btn;
+    }
+
+    function normalize(text) {
+      return text
+        .replace(/\s+/g, ' ')
+        .replace(/\s+([.,!?])/g, '$1')
+        .trim()
+        .toLowerCase();
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function loadState() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        state = JSON.parse(saved);
+      } else {
+        initNewQuiz(false);
+      }
+    }
+
+    function initNewQuiz(forceShuffle = true) {
+      const questions = rawQuestions.map(q => ({
+        ...q,
+        shuffledWords: forceShuffle ? shuffleArray(q.words) : [...q.words],
+        userAnswer: [],
+        checked: false,
+        isCorrect: null
+      }));
+
+      state = {
+        questions,
+        currentIndex: 0,
+        score: 0,
+        correct: 0,
+        wrong: 0,
+        answered: []
+      };
+      saveState();
+      render();
+    }
+
+    function renderStats() {
+      els.currentQuestion.textContent = `${Math.min(state.currentIndex + 1, state.questions.length)} / ${state.questions.length}`;
+      els.score.textContent = state.score;
+      els.correctCount.textContent = state.correct;
+      els.wrongCount.textContent = state.wrong;
+    }
+
+    function renderQuestion() {
+      if (state.currentIndex >= state.questions.length) {
+        finishQuiz();
+        return;
+      }
+
+      const q = state.questions[state.currentIndex];
+      els.tenseTag.textContent = q.tense;
+      els.prompt.textContent = `Câu ${state.currentIndex + 1}: Sắp xếp các từ thành câu đúng`;
+      els.wordBank.innerHTML = '';
+      els.answerArea.innerHTML = '';
+      els.feedback.className = 'feedback hidden';
+      els.feedback.innerHTML = '';
+      els.nextBtn.classList.add('hidden');
+
+      q.shuffledWords.forEach((word, index) => {
+        const token = createToken(word);
+        token.onclick = () => moveToAnswer(index);
+        els.wordBank.appendChild(token);
+      });
+
+      q.userAnswer.forEach((word, index) => {
+        const token = createToken(word);
+        token.onclick = () => moveBackToBank(index);
+        els.answerArea.appendChild(token);
+      });
+    }
+
+    function moveToAnswer(index) {
+      const q = state.questions[state.currentIndex];
+      if (q.checked) return;
+      const [word] = q.shuffledWords.splice(index, 1);
+      q.userAnswer.push(word);
+      saveState();
+      renderQuestion();
+    }
+
+    function moveBackToBank(index) {
+      const q = state.questions[state.currentIndex];
+      if (q.checked) return;
+      const [word] = q.userAnswer.splice(index, 1);
+      q.shuffledWords.push(word);
+      saveState();
+      renderQuestion();
+    }
+
+    async function checkAnswer() {
+      const q = state.questions[state.currentIndex];
+      if (q.checked) return;
+      const userSentence = q.userAnswer.join(' ');
+      const correct = normalize(userSentence) === normalize(q.answer);
+      q.checked = true;
+      q.isCorrect = correct;
+
+      let vn = 'Đang dịch...';
+
+      if (correct) {
+        state.score += 1;
+        state.correct += 1;
+        els.feedback.className = 'feedback ok';
+        els.feedback.innerHTML = `<strong>Đúng rồi!</strong><br>EN: ${q.answer}<br>VN: ${vn}`;
+      } else {
+        state.wrong += 1;
+        els.feedback.className = 'feedback bad';
+        els.feedback.innerHTML = `<strong>Chưa đúng.</strong><br>Bạn làm: ${userSentence || '(trống)'}<br>EN: ${q.answer}<br>VN: ${vn}`;
+      }
+
+      // gọi API dịch
+      try {
+        const res = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(q.answer)}&langpair=en|vi`);
+        const data = await res.json();
+        vn = data.responseData.translatedText;
+      } catch (e) {
+        vn = 'Lỗi dịch';
+      }
+
+      // cập nhật lại sau khi dịch xong
+      if (correct) {
+        els.feedback.innerHTML = `<strong>Đúng rồi!</strong><br>EN: ${q.answer}<br>VN: ${vn}`;
+      } else {
+        els.feedback.innerHTML = `<strong>Chưa đúng.</strong><br>Bạn làm: ${userSentence || '(trống)'}<br>EN: ${q.answer}<br>VN: ${vn}`;
+      }
+
+      state.answered.push({
+        index: state.currentIndex + 1,
+        tense: q.tense,
+        user: userSentence,
+        answer: q.answer,
+        correct
+      });
+
+      els.feedback.classList.remove('hidden');
+      els.nextBtn.classList.remove('hidden');
+      saveState();
+      renderStats();
+    }
+
+    function clearAnswer() {
+      const q = state.questions[state.currentIndex];
+      if (q.checked) return;
+      q.shuffledWords = [...q.shuffledWords, ...q.userAnswer];
+      q.userAnswer = [];
+      saveState();
+      renderQuestion();
+    }
+
+    function skipQuestion() {
+      const q = state.questions[state.currentIndex];
+      if (!q.checked) {
+        q.checked = true;
+        q.isCorrect = false;
+        state.wrong += 1;
+        state.answered.push({
+          index: state.currentIndex + 1,
+          tense: q.tense,
+          user: '',
+          answer: q.answer,
+          correct: false
+        });
+        saveState();
+        renderStats();
+      }
+      nextQuestion();
+    }
+
+    function nextQuestion() {
+      state.currentIndex += 1;
+      saveState();
+      render();
+    }
+
+    function finishQuiz() {
+      els.quizCard.classList.add('hidden');
+      els.resultCard.classList.remove('hidden');
+      els.finalScore.textContent = `${state.score} / ${state.questions.length}`;
+      const percent = ((state.score / state.questions.length) * 100).toFixed(0);
+      els.summaryText.textContent = `Bạn trả lời đúng ${state.correct} câu, sai ${state.wrong} câu. Tỷ lệ đúng: ${percent}%.`;
+
+      const history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+      history.unshift({
+        date: new Date().toLocaleString('vi-VN'),
+        score: state.score,
+        total: state.questions.length,
+        correct: state.correct,
+        wrong: state.wrong,
+        percent
+      });
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, 20)));
+      renderHistory();
+      localStorage.removeItem(STORAGE_KEY);
+    }
+
+    function renderHistory() {
+      const history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+      if (!history.length) {
+        els.historyList.innerHTML = '<p class="muted">Chưa có lịch sử làm bài.</p>';
+        return;
+      }
+      els.historyList.innerHTML = history.map(item => `
+        <div class="history-item">
+          <strong>${item.score}/${item.total}</strong> - ${item.percent}%<br>
+          <span class="small">Đúng: ${item.correct} | Sai: ${item.wrong} | ${item.date}</span>
+        </div>
+      `).join('');
+    }
+
+    function render() {
+      renderStats();
+      renderHistory();
+      if (state.currentIndex >= state.questions.length) {
+        finishQuiz();
+      } else {
+        els.quizCard.classList.remove('hidden');
+        els.resultCard.classList.add('hidden');
+        renderQuestion();
+      }
+    }
+
+    function exportResults() {
+      const history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+      const data = {
+        exportedAt: new Date().toISOString(),
+        history
+      };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'english-quiz-results.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById('checkBtn').onclick = checkAnswer;
+    document.getElementById('clearBtn').onclick = clearAnswer;
+    document.getElementById('skipBtn').onclick = skipQuestion;
+    document.getElementById('nextBtn').onclick = nextQuestion;
+    document.getElementById('restartBtn').onclick = () => initNewQuiz(true);
+    document.getElementById('shuffleAllBtn').onclick = () => initNewQuiz(true);
+    document.getElementById('resetProgressBtn').onclick = () => {
+      localStorage.removeItem(STORAGE_KEY);
+      initNewQuiz(true);
+    };
+    document.getElementById('exportBtn').onclick = exportResults;
+
+    loadState();
+    render();
+  </script>
+</body>
+</html>
