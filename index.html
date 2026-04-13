@@ -189,7 +189,6 @@
 
   <script>
     const rawQuestions = [
-      // Present Simple 1-25
       { tense: 'Hiện tại đơn', words: ['I', 'study', 'English', 'every', 'day'], answer: 'I study English every day.' },
       { tense: 'Hiện tại đơn', words: ['She', 'goes', 'to', 'school', 'by', 'bus'], answer: 'She goes to school by bus.' },
       { tense: 'Hiện tại đơn', words: ['They', 'play', 'football', 'after', 'class'], answer: 'They play football after class.' },
@@ -216,7 +215,6 @@
       { tense: 'Hiện tại đơn', words: ['She', 'always', 'checks', 'her', 'email', 'in', 'the', 'morning'], answer: 'She always checks her email in the morning.' },
       { tense: 'Hiện tại đơn', words: ['I', 'want', 'to', 'improve', 'my', 'speaking', 'skills'], answer: 'I want to improve my speaking skills.' },
 
-      // Present Perfect 26-50
       { tense: 'Hiện tại hoàn thành', words: ['I', 'have', 'finished', 'my', 'homework'], answer: 'I have finished my homework.' },
       { tense: 'Hiện tại hoàn thành', words: ['She', 'has', 'visited', 'Da', 'Nang'], answer: 'She has visited Da Nang.' },
       { tense: 'Hiện tại hoàn thành', words: ['They', 'have', 'already', 'eaten', 'lunch'], answer: 'They have already eaten lunch.' },
@@ -243,7 +241,6 @@
       { tense: 'Hiện tại hoàn thành', words: ['They', 'have', 'not', 'arrived', 'yet'], answer: 'They have not arrived yet.' },
       { tense: 'Hiện tại hoàn thành', words: ['We', 'have', 'completed', 'twenty', 'questions', 'so', 'far'], answer: 'We have completed twenty questions so far.' },
 
-      // Past Simple 51-75
       { tense: 'Quá khứ đơn', words: ['I', 'went', 'to', 'school', 'yesterday'], answer: 'I went to school yesterday.' },
       { tense: 'Quá khứ đơn', words: ['We', 'watched', 'a', 'movie', 'last', 'night'], answer: 'We watched a movie last night.' },
       { tense: 'Quá khứ đơn', words: ['She', 'bought', 'a', 'book', 'yesterday'], answer: 'She bought a book yesterday.' },
@@ -270,7 +267,6 @@
       { tense: 'Quá khứ đơn', words: ['We', 'walked', 'to', 'the', 'market', 'yesterday'], answer: 'We walked to the market yesterday.' },
       { tense: 'Quá khứ đơn', words: ['She', 'arrived', 'late', 'for', 'class'], answer: 'She arrived late for class.' },
 
-      // Past Continuous 76-100
       { tense: 'Quá khứ tiếp diễn', words: ['I', 'was', 'watching', 'TV', 'last', 'night'], answer: 'I was watching TV last night.' },
       { tense: 'Quá khứ tiếp diễn', words: ['They', 'were', 'playing', 'football', 'at', '5', 'p.m.'], answer: 'They were playing football at 5 p.m.' },
       { tense: 'Quá khứ tiếp diễn', words: ['She', 'was', 'cooking', 'when', 'I', 'arrived'], answer: 'She was cooking when I arrived.' },
@@ -346,8 +342,9 @@
 
     function normalize(text) {
       return text
+        .replace(/[.?!,;:]+$/g, '')
         .replace(/\s+/g, ' ')
-        .replace(/\s+([.,!?])/g, '$1')
+        .replace(/\s+([.,!?;:])/g, '$1')
         .trim()
         .toLowerCase();
     }
@@ -439,7 +436,7 @@
       renderQuestion();
     }
 
-    async function checkAnswer() {
+    function checkAnswer() {
       const q = state.questions[state.currentIndex];
       if (q.checked) return;
       const userSentence = q.userAnswer.join(' ');
@@ -447,33 +444,15 @@
       q.checked = true;
       q.isCorrect = correct;
 
-      let vn = 'Đang dịch...';
-
       if (correct) {
         state.score += 1;
         state.correct += 1;
         els.feedback.className = 'feedback ok';
-        els.feedback.innerHTML = `<strong>Đúng rồi!</strong><br>EN: ${q.answer}<br>VN: ${vn}`;
+        els.feedback.innerHTML = `<strong>Đúng rồi!</strong><br>Câu đúng: ${q.answer}`;
       } else {
         state.wrong += 1;
         els.feedback.className = 'feedback bad';
-        els.feedback.innerHTML = `<strong>Chưa đúng.</strong><br>Bạn làm: ${userSentence || '(trống)'}<br>EN: ${q.answer}<br>VN: ${vn}`;
-      }
-
-      // gọi API dịch
-      try {
-        const res = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(q.answer)}&langpair=en|vi`);
-        const data = await res.json();
-        vn = data.responseData.translatedText;
-      } catch (e) {
-        vn = 'Lỗi dịch';
-      }
-
-      // cập nhật lại sau khi dịch xong
-      if (correct) {
-        els.feedback.innerHTML = `<strong>Đúng rồi!</strong><br>EN: ${q.answer}<br>VN: ${vn}`;
-      } else {
-        els.feedback.innerHTML = `<strong>Chưa đúng.</strong><br>Bạn làm: ${userSentence || '(trống)'}<br>EN: ${q.answer}<br>VN: ${vn}`;
+        els.feedback.innerHTML = `<strong>Chưa đúng.</strong><br>Bạn làm: ${userSentence || '(trống)'}<br>Câu đúng: ${q.answer}`;
       }
 
       state.answered.push({
@@ -532,14 +511,28 @@
       els.summaryText.textContent = `Bạn trả lời đúng ${state.correct} câu, sai ${state.wrong} câu. Tỷ lệ đúng: ${percent}%.`;
 
       const history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
-      history.unshift({
+      const latest = {
         date: new Date().toLocaleString('vi-VN'),
         score: state.score,
         total: state.questions.length,
         correct: state.correct,
         wrong: state.wrong,
         percent
-      });
+      };
+
+      const duplicated = history.some(item =>
+        item.score === latest.score &&
+        item.total === latest.total &&
+        item.correct === latest.correct &&
+        item.wrong === latest.wrong &&
+        item.percent === latest.percent &&
+        item.date === latest.date
+      );
+
+      if (!duplicated) {
+        history.unshift(latest);
+      }
+
       localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, 20)));
       renderHistory();
       localStorage.removeItem(STORAGE_KEY);
